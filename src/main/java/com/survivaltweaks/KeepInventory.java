@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -11,14 +13,33 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.gamerules.GameRules;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Partial keep-inventory: on death you KEEP your worn armor, your off-hand item
- * and your hotbar. Everything else (main inventory, XP) drops as usual.
+ * Partial keep-inventory: on death you KEEP the tools, weapons and armor in your
+ * hotbar, armor slots and off-hand. Everything else - blocks, materials, food,
+ * the whole main inventory, XP - drops as usual.
+ *
+ * "Tool or armor" = any item with durability (the max_damage component): tools,
+ * weapons, bows, crossbows, tridents, maces, shields, shears, fishing rods,
+ * flint and steel, armor, elytra... Unbreakable netherite gear still counts (it
+ * keeps max_damage, only adds the unbreakable component).
+ *
+ * Death penalty: every kept item loses DURABILITY_LOSS (20%) of its maximum
+ * durability, but never breaks - it stops at 1 durability left. Unbreakable
+ * items (netherite, elytra) lose nothing.
+ *
+ * Totem pops never cost durability: this code only runs from vanilla's
+ * Player.dropEquipment, which is only reached from LivingEntity.die ->
+ * dropAllDeathLoot. A totem (vanilla or ours, see TotemTweaks/ALLOW_DEATH)
+ * cancels the death before die() is ever called. Verified in the 26.3 jar.
+ *
+ * With the vanilla keep_inventory gamerule on, this does nothing (vanilla
+ * keeps everything, no durability penalty).
  *
  * How it works:
  *  1. mixin/PlayerDropEquipmentMixin calls beforeDrops() at the very start of
@@ -48,6 +69,9 @@ public final class KeepInventory {
     private static final List<EquipmentSlot> KEPT_EQUIPMENT = List.of(
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND);
 
+    /** Share of an item's maximum durability lost on each death (0.20 = 20%). */
+    private static final double DURABILITY_LOSS = 0.20;
+
     private static final String HOTBAR_PREFIX = "hotbar_";
     private static final String EQUIPMENT_PREFIX = "equipment_";
 
@@ -69,10 +93,14 @@ public final class KeepInventory {
     }
 
     /** Called by the mixin right before vanilla drops a dead player's inventory. */
-    public static void beforeDrops(Player player) {
+    public static void beforeDrops(Player player, ServerLevel level) {
         // Only for a player who is really dying (dropEquipment is only called on death
         // in vanilla; this guards against other mods calling it).
         if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.isDeadOrDying()) {
+            return;
+        }
+        // Vanilla keep_inventory gamerule on: vanilla keeps everything, leave it alone.
+        if (level.getGameRules().get(GameRules.KEEP_INVENTORY)) {
             return;
         }
         Map<String, ItemStack> kept = new HashMap<>();
@@ -81,14 +109,14 @@ public final class KeepInventory {
         for (int i = 0; i < Inventory.getSelectionSize(); i++) {
             ItemStack stack = inventory.getItem(i);
             if (shouldKeep(stack)) {
-                kept.put(HOTBAR_PREFIX + i, stack.copy());
+                kept.put(HOTBAR_PREFIX + i, damagedCopy(stack));
                 inventory.setItem(i, ItemStack.EMPTY);
             }
         }
         for (EquipmentSlot slot : KEPT_EQUIPMENT) {
             ItemStack stack = serverPlayer.getItemBySlot(slot);
             if (shouldKeep(stack)) {
-                kept.put(EQUIPMENT_PREFIX + slot.name(), stack.copy());
+                kept.put(EQUIPMENT_PREFIX + slot.name(), damagedCopy(stack));
                 serverPlayer.setItemSlot(slot, ItemStack.EMPTY);
             }
         }
@@ -107,7 +135,26 @@ public final class KeepInventory {
 
     private static boolean shouldKeep(ItemStack stack) {
         return !stack.isEmpty()
+                && stack.has(DataComponents.MAX_DAMAGE) // tools, weapons, armor - not materials/blocks/food
                 && !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP); // Curse of Vanishing
+    }
+
+    /**
+     * Copy of the item with the death penalty applied: loses DURABILITY_LOSS of its
+     * max durability (at least 1 point) but never breaks (stops at 1 left).
+     * Unbreakable items (isDamageableItem() is false for them) are copied unchanged.
+     */
+    private static ItemStack damagedCopy(ItemStack stack) {
+        ItemStack copy = stack.copy();
+        if (copy.isDamageableItem()) {
+            int max = copy.getMaxDamage();
+            int loss = Math.max(1, (int) Math.ceil(max * DURABILITY_LOSS));
+            int damage = Math.min(copy.getDamageValue() + loss, max - 1);
+            if (damage > copy.getDamageValue()) {
+                copy.setDamageValue(damage);
+            }
+        }
+        return copy;
     }
 
     private static void restore(ServerPlayer player) {

@@ -312,9 +312,19 @@ class viewer) shows Mojang's real names - use it instead of guessing.
   Vanilla rules still apply (player kill; dropped trident has random damage).
 
 ### 3.17 Partial keep inventory — `KeepInventory.java` + `mixin/PlayerDropEquipmentMixin.java`
-- On death you keep worn armor (head/chest/legs/feet), the off-hand item and the
-  hotbar. Main inventory and XP drop as usual. Curse of Vanishing items are not
-  kept (vanilla destroys them).
+- On death you keep the **tools, weapons and armor** in your hotbar, armor slots
+  (head/chest/legs/feet) and off-hand. "Tool or armor" = the item has the
+  `max_damage` component (has durability), so blocks, materials, food, totems,
+  pumpkins/heads etc. drop. Main inventory and XP drop as usual. Curse of
+  Vanishing items are not kept (vanilla destroys them).
+- Death penalty: each kept item loses `DURABILITY_LOSS` (20%) of its max
+  durability, rounded up, at least 1 point, but never breaks (stops at 1 left).
+  Unbreakable items (netherite, elytra) are skipped via
+  `ItemStack.isDamageableItem()` (false when the `unbreakable` component is set).
+- Totem pops never cost durability: `Player.dropEquipment` is only called from
+  `LivingEntity.dropAllDeathLoot` inside `die()`, and every totem (vanilla in
+  hand, ours via `ALLOW_DEATH`) cancels the death before `die()`. Re-check this
+  call chain when updating (javap `LivingEntity`, `ServerPlayer`).
 - The mixin hooks the start of vanilla `Player.dropEquipment(ServerLevel)` (the
   method that drops a dead player's inventory) and takes the kept items out.
 - They are stored in the player attachment `survivaltweaks:kept_items`
@@ -328,7 +338,9 @@ class viewer) shows Mojang's real names - use it instead of guessing.
   removed from both the old and new player entity. Only acts on a player that
   `isDeadOrDying()`. The checker re-verifies these facts on every update.
 - If the mixin fails to apply after an update, deaths drop everything (vanilla).
-- Works with the `keepInventory` gamerule too (then everything is kept anyway).
+- With the vanilla `keep_inventory` gamerule (`GameRules.KEEP_INVENTORY`) on,
+  the mod does nothing: vanilla keeps everything and there is no durability
+  penalty.
 
 ### 3.18 Wild cats — `CatSpawns.java` + data
 - Vanilla cats only spawn in villages and swamp huts (both removed), so cats spawn

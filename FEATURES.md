@@ -104,12 +104,19 @@ and server** (singleplayer: just the client).
   gold block, emerald / gold block / emerald.
 
 **Partial keep inventory**
-- When you die you keep everything you're wearing (armor), your off-hand item
-  and your whole hotbar. Only your main inventory and XP drop.
+- When you die you keep the **tools, weapons and armor** in your hotbar, armor
+  slots and off-hand: anything with durability (pickaxes, swords, bows, shields,
+  armor, elytra...). Blocks, materials, food and everything in your main
+  inventory drop, along with your XP.
+- Each kept item loses **20% of its maximum durability**, but never breaks: it
+  stops at 1 durability left. Unbreakable netherite gear and elytra lose nothing.
+- Being saved by a totem costs no durability; only real deaths do.
 - Items with Curse of Vanishing still disappear, as in vanilla.
 - Kept items never drop, not even for a moment, so they can't be duplicated in
   multiplayer.
 - Safe even if you quit to the title screen before respawning.
+- With the vanilla `keepInventory` gamerule on, vanilla behaviour applies
+  (everything kept, no durability loss).
 
 **Unbreakable gear**
 - All netherite tools, weapons and armor are unbreakable.

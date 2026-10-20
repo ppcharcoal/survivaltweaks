@@ -238,6 +238,21 @@ def check_mixins(jar):
                "Curse of Vanishing still uses prevent_equipment_drop (KeepInventory skips those items)")
 
     check_method(jar, le, "isDeadOrDying", "()Z", "KeepInventory (death guard)")
+    # Death durability penalty (KeepInventory.damagedCopy) + keep_inventory gamerule guard
+    st = "net.minecraft.world.item.ItemStack"
+    check_method(jar, st, "isDamageableItem", "()Z", "KeepInventory (skip unbreakable)")
+    check_method(jar, st, "getMaxDamage", "()I", "KeepInventory (durability penalty)")
+    check_method(jar, st, "getDamageValue", "()I", "KeepInventory (durability penalty)")
+    check_method(jar, st, "setDamageValue", "(I)V", "KeepInventory (durability penalty)")
+    for cls_name, f, why in (
+            ("net.minecraft.core.component.DataComponents", "MAX_DAMAGE", "KeepInventory (tool/armor = has durability)"),
+            ("net.minecraft.world.level.gamerules.GameRules", "KEEP_INVENTORY", "KeepInventory (gamerule guard)")):
+        c = jar.cls(cls_name)
+        report("OK" if c and f in c["fields"] else "FAIL", f"{cls_name.rsplit('.', 1)[1]}.{f} ({why})")
+    # Totem pops must never reach dropEquipment: it may only be called from dropAllDeathLoot (inside die()).
+    le_cls = jar.cls(le)
+    if le_cls and "dropAllDeathLoot" not in [n for (n, d) in le_cls["methods"]]:
+        report("FAIL", "LivingEntity.dropAllDeathLoot missing - re-check that totem pops can't reach Player.dropEquipment")
     check_method(jar, "net.minecraft.world.item.enchantment.ItemEnchantments", "keySet", "()Ljava/util/Set;",
                  "AnvilRules (no Unbreaking on unbreakable gear)")
     check_method(jar, "net.minecraft.world.inventory.Slot", "set", "(Lnet/minecraft/world/item/ItemStack;)V",

@@ -18,6 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerDropEquipmentMixin {
     @Inject(method = "dropEquipment", at = @At("HEAD"))
     private void survivaltweaks$keepEquippedAndHotbar(ServerLevel level, CallbackInfo ci) {
-        KeepInventory.beforeDrops((Player) (Object) this);
+        KeepInventory.beforeDrops((Player) (Object) this, level);
     }
 }

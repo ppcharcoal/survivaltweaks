@@ -40,8 +40,9 @@
 - **Better, themed loot.** Structures get extra loot on top of vanilla, tiered
   by progression. Enchanted books match the place you find them, like fire
   enchantments in the Nether or Mending in end cities.
-- **Partial keep inventory.** When you die, you keep your armor, off-hand item
-  and hotbar.
+- **Partial keep inventory.** When you die, you keep the tools, weapons and
+  armor you have equipped or on your hotbar. Each one loses 20% durability, but
+  never breaks.
 - **Smaller touches.**
   - Rotten flesh smokes into leather and can be composted.
   - Meat doesn't stack.
