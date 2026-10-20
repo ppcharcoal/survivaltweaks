@@ -1,11 +1,19 @@
-# Survival Tweaks
+<p align="center">
+  <img src="src/main/resources/assets/survivaltweaks/icon.png" alt="Survival Tweaks icon" width="128" height="128">
+</p>
 
-A harder, more rewarding survival for **Minecraft 26.3** (Fabric).
-Monsters lurk in caves, villagers and illagers are gone, Beta-style hunger and
-healing return, and loot gets better the deeper you go.
+<h1 align="center">Survival Tweaks</h1>
 
-[![Build](https://github.com/ppcharcoal/survivaltweaks/actions/workflows/build.yml/badge.svg)](https://github.com/ppcharcoal/survivaltweaks/actions/workflows/build.yml)
-[![Latest release](https://img.shields.io/github/v/release/ppcharcoal/survivaltweaks)](https://github.com/ppcharcoal/survivaltweaks/releases/latest)
+<p align="center">
+  A harder, more rewarding survival for <b>Minecraft 26.3</b> (Fabric).<br>
+  Monsters lurk in caves, villagers and illagers are gone, Beta-style hunger and
+  healing return, and loot gets better the deeper you go.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ppcharcoal/survivaltweaks/actions/workflows/build.yml"><img src="https://github.com/ppcharcoal/survivaltweaks/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/ppcharcoal/survivaltweaks/releases/latest"><img src="https://img.shields.io/github/v/release/ppcharcoal/survivaltweaks" alt="Latest release"></a>
+</p>
 
 ## Highlights
 
