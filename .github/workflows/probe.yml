@@ -1,0 +1,23 @@
+name: Probe (temporary)
+on:
+  push:
+    branches: [port-26.4]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "25"}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Data
+        run: python3 .probe/probe.py
+      - name: Checker
+        if: always()
+        run: |
+          python3 tools/verify_against_minecraft.py /tmp/26.4.1.jar | grep -v '^\[OK\]' || true
+          python3 tools/verify_against_minecraft.py /tmp/26.4.1.jar --fix | grep -v '^\[OK\]' || true
+          git add -A; git diff --cached --stat; git diff --cached | head -400
+      - name: Compile
+        if: always()
+        run: chmod +x gradlew; ./gradlew build --stacktrace 2>&1 | tail -80
