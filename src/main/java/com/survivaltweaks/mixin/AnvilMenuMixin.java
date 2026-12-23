@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The mod's only mixin. Deliberately minimal - all logic lives in AnvilRules.
+ * Anvil cost mixin. Deliberately minimal - all logic lives in AnvilRules.
  *
  * Hooked vanilla methods (names must match Minecraft's own method names):
- *  - createResult()                    : name confirmed by Fabric API's own 26.3 AnvilMenuMixin
+ *  - createResult()                    : name confirmed by Fabric API's own AnvilMenuMixin
  *  - mayPickup(Player, boolean)        : vanilla's "may the player take the result" check
  *
  * survivaltweaks.mixins.json is "required": false. If an update renames either

@@ -7,6 +7,7 @@
     "minecraft:stray",
     { "id": "minecraft:bogged", "required": false },
     { "id": "minecraft:parched", "required": false },
+    { "id": "minecraft:frostbite", "required": false },
     "minecraft:creeper",
     "minecraft:spider",
     "minecraft:slime",

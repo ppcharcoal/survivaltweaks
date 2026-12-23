@@ -5,7 +5,7 @@
   "mixins": [
     "AnvilMenuMixin",
     "LivingEntityEffectImmunityMixin",
-    "EffectImmunityOverridesMixin",
+    "FreezingEffectMixin",
     "BossEffectsMixin",
     "ArrowEffectsAccessor",
     "PlayerDropEquipmentMixin"

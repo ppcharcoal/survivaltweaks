@@ -5,10 +5,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +17,7 @@ import net.minecraft.world.entity.player.Player;
  * on the right side above the hotbar (filling right-to-left like the old one).
  *
  * Built on Fabric's HudElementRegistry + HudStatusBarHeightRegistry (no mixins),
- * following Fabric's own HudStatusBarHeightsTest example for 26.3:
+ * following Fabric's own HudStatusBarHeightsTest example (26.4 signatures):
  *  - FOOD_BAR element is replaced by our armor drawing, at the food bar position.
  *    Its height is 10 px only when you have armor, so air bubbles sit right above it
  *    (or drop down to the hotbar row when you have no armor).
@@ -48,17 +47,17 @@ public final class BetaHud implements ClientModInitializer {
 
         // Left side: vanilla armor bar only while riding (see class comment).
         HudElementRegistry.replaceElement(VanillaHudElements.ARMOR_BAR,
-                (HudElement vanillaArmor) -> (GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) -> {
+                (HudElement vanillaArmor) -> (GuiGraphicsExtractor graphics) -> {
                     Player player = Minecraft.getInstance().player;
                     if (player != null && isRidingMountWithHearts(player)) {
-                        vanillaArmor.extractRenderState(graphics, deltaTracker);
+                        vanillaArmor.extractRenderState(graphics);
                     }
                 });
         HudStatusBarHeightRegistry.addLeft(VanillaHudElements.ARMOR_BAR,
                 (Player player) -> isRidingMountWithHearts(player) && player.getArmorValue() > 0 ? 10 : 0);
     }
 
-    private static void extractRightArmor(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void extractRightArmor(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null || !showsBars() || isRidingMountWithHearts(player)) {
@@ -76,11 +75,11 @@ public final class BetaHud implements ClientModInitializer {
         for (int i = 0; i < 10; i++) {
             int x = right - i * 8 - 9;
             if (i * 2 + 1 < armor) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARMOR_FULL, x, y, 9, 9);
+                graphics.blitSprite(GuiPipeline.TEXTURED, ARMOR_FULL, x, y, 9, 9);
             } else if (i * 2 + 1 == armor) {
                 drawMirroredHalf(graphics, x, y);
             } else {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARMOR_EMPTY, x, y, 9, 9);
+                graphics.blitSprite(GuiPipeline.TEXTURED, ARMOR_EMPTY, x, y, 9, 9);
             }
         }
     }
@@ -89,13 +88,13 @@ public final class BetaHud implements ClientModInitializer {
      * Vanilla's armor_half sprite is filled on the LEFT (vanilla fills left-to-right).
      * This bar fills right-to-left, so the half icon must be filled on the RIGHT:
      * draw the empty icon, then the full icon clipped (scissor) to its right part.
-     * Uses only blitSprite + enableScissor/disableScissor (both confirmed in 26.3),
+     * Uses only blitSprite + enableScissor/disableScissor (both confirmed in 26.4),
      * no texture flipping and no extra texture files.
      */
     private static void drawMirroredHalf(GuiGraphicsExtractor graphics, int x, int y) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARMOR_EMPTY, x, y, 9, 9);
+        graphics.blitSprite(GuiPipeline.TEXTURED, ARMOR_EMPTY, x, y, 9, 9);
         graphics.enableScissor(x + HALF_SPLIT, y, x + 9, y + 9);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ARMOR_FULL, x, y, 9, 9);
+        graphics.blitSprite(GuiPipeline.TEXTURED, ARMOR_FULL, x, y, 9, 9);
         graphics.disableScissor();
     }
 

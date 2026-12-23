@@ -59,7 +59,7 @@ public final class ItemTweaks {
      * Rotten flesh: Slowness + Nausea instead of vanilla's Hunger (which does
      * nothing with the Beta hunger system). Same 80% chance as vanilla. Built
      * exactly like vanilla's Consumables.ROTTEN_FLESH (default food + apply
-     * effects), only the effects differ. Verified in the 26.3 jar.
+     * effects), only the effects differ. Verified in the 26.4 jar.
      */
     private static final float ROTTEN_FLESH_EFFECT_CHANCE = 0.8f;
     private static final int ROTTEN_FLESH_SLOWNESS_TICKS = 20 * 30; // 30 s

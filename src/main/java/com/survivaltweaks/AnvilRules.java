@@ -38,7 +38,7 @@ public final class AnvilRules {
     private AnvilRules() {
     }
 
-    // Vanilla's own public slot constants (verified in the 26.3 jar).
+    // Vanilla's own public slot constants (verified in the 26.4 jar).
     private static final int LEFT_SLOT = AnvilMenu.INPUT_SLOT;
     private static final int RESULT_SLOT = AnvilMenu.RESULT_SLOT;
     /** The anvil's level cost is its first (and only) synced data value (AnvilMenu.cost DataSlot). */

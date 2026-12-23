@@ -2,7 +2,13 @@ package com.survivaltweaks;
 
 import com.survivaltweaks.mixin.ArrowEffectsAccessor;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Tipped arrows on the Ender Dragon.
@@ -28,5 +34,22 @@ public final class PotionTweaks {
                 arrow.survivaltweaks$doPostHurtEffects(dragon);
             }
         });
+    }
+
+    /**
+     * Called by FreezingEffectMixin when vanilla says an entity can't freeze: true if
+     * it should freeze anyway because it has the Freezing EFFECT. Same counters as
+     * vanilla: burning or wearing leather armor. Players keep vanilla rules.
+     */
+    public static boolean freezesAnyway(LivingEntity entity) {
+        if (entity instanceof Player || !entity.hasEffect(MobEffects.FREEZING) || entity.isOnFire()) {
+            return false;
+        }
+        for (EquipmentSlot slot : EquipmentSlotGroup.ARMOR) {
+            if (entity.getItemBySlot(slot).is(ItemTags.FREEZE_IMMUNE_WEARABLES)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

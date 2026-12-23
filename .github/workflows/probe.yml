@@ -10,14 +10,15 @@ jobs:
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: "25"}
       - uses: gradle/actions/setup-gradle@v5
-      - name: Data
-        run: python3 .probe/probe.py
       - name: Checker
-        if: always()
         run: |
-          python3 tools/verify_against_minecraft.py /tmp/26.4.1.jar | grep -v '^\[OK\]' || true
-          python3 tools/verify_against_minecraft.py /tmp/26.4.1.jar --fix | grep -v '^\[OK\]' || true
-          git add -A; git diff --cached --stat; git diff --cached | head -400
+          U=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[]|select(.id=="26.4.1").url')
+          curl -so /tmp/mc.jar $(curl -s $U | jq -r .downloads.client.url)
+          python3 tools/verify_against_minecraft.py /tmp/mc.jar | grep -v '^\[OK\]' || true
       - name: Compile
-        if: always()
-        run: chmod +x gradlew; ./gradlew build 2>&1 | grep -vE '^\s+at ' | head -150
+        run: chmod +x gradlew; set -o pipefail; ./gradlew build 2>&1 | grep -vE '^\s+at (java|jdk|org.gradle)' | tail -400
+      - name: Client
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb mesa-vulkan-drivers libgl1-mesa-dri imagemagick >/dev/null
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest 2>&1 | tail -250 | cut -c1-300 || true
+          for f in $(find build/run -name 'hud_*.png'); do echo "IMG $f"; identify $f; convert $f -gravity south -crop 640x140+0+0 +repage -quality 85 /tmp/o.jpg; echo "B64 $(basename $f) $(base64 -w0 /tmp/o.jpg)"; done

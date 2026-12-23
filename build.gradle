@@ -14,6 +14,17 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// In-game tests (src/gametest), never part of the released jar.
+//   ./gradlew runGameTest        server tests, also run by every `build`
+//   ./gradlew runClientGameTest  starts the real game, tests the HUD and takes screenshots
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "survivaltweaks-test"
+		eula = true
+	}
+}
+
 processResources {
 	def version = project.version
 	inputs.property "version", version
