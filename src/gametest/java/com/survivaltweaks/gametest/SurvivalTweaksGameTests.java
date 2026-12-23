@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -54,6 +55,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
@@ -111,6 +113,13 @@ public class SurvivalTweaksGameTests {
 
     private static void remove(ServerPlayer player) {
         player.level().getServer().getPlayerList().remove(player);
+    }
+
+    private static void sleepInBed(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = player.blockPosition();
+        var bed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_bed")).defaultBlockState();
+        helper.getLevel().setBlock(pos, bed, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        check(helper, player.startSleeping(pos), "could not lie down in the bed");
     }
 
     private static void check(GameTestHelper helper, boolean condition, String message) {
@@ -224,7 +233,7 @@ public class SurvivalTweaksGameTests {
     @GameTest(maxTicks = 200)
     public void bedsNeverSkip(GameTestHelper helper) {
         ServerPlayer p = player(helper);
-        p.startSleeping(p.blockPosition());
+        sleepInBed(helper, p);
         try {
             Field counter = Player.class.getDeclaredField("sleepCounter");
             counter.setAccessible(true);
@@ -243,7 +252,7 @@ public class SurvivalTweaksGameTests {
     public void sleepingHeals(GameTestHelper helper) {
         ServerPlayer p = player(helper);
         p.setHealth(10f);
-        p.startSleeping(p.blockPosition());
+        sleepInBed(helper, p);
         // BedRework heals every TICKS_PER_HEAL ticks of the player's own tickCount;
         // the mock player doesn't tick on its own, so step its counter to a heal tick.
         p.tickCount = 0;

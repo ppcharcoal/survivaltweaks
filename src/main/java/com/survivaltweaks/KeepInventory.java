@@ -85,9 +85,13 @@ public final class KeepInventory {
     public static void register() {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             if (!alive) {
-                // Clear the dead entity's copy too, so the items exist in exactly one place.
-                oldPlayer.removeAttached(KEPT_ITEMS);
-                restore(newPlayer);
+                // Fabric copies the attachment to the new player in this very event, so
+                // depending on mod load order it is on the old player, on the new one, or
+                // on both. Take it from wherever it is and clear both, so the items are
+                // never lost and exist in exactly one place.
+                Map<String, ItemStack> onOld = oldPlayer.removeAttached(KEPT_ITEMS);
+                Map<String, ItemStack> onNew = newPlayer.removeAttached(KEPT_ITEMS);
+                restore(newPlayer, onOld != null ? onOld : onNew);
             }
         });
     }
@@ -157,8 +161,7 @@ public final class KeepInventory {
         return copy;
     }
 
-    private static void restore(ServerPlayer player) {
-        Map<String, ItemStack> kept = player.removeAttached(KEPT_ITEMS);
+    private static void restore(ServerPlayer player, Map<String, ItemStack> kept) {
         if (kept == null) {
             return;
         }
