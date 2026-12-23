@@ -12,25 +12,10 @@ A=zipfile.ZipFile("/tmp/26.3.jar"); B=zipfile.ZipFile("/tmp/26.4.1.jar"); C=zipf
 a=set(A.namelist()); b=set(B.namelist())
 D="data/minecraft/"
 def sect(t): print("\n#### "+t)
-sect("26.4 vs 26.4.1 data changes")
-print([n for n in sorted(set(C.namelist())|b) if n.startswith("data/") and ((n in b)!=(n in set(C.namelist())) or B.read(n)!=C.read(n))][:40])
-sect("added/removed data (not recipes)")
-for s,l in (("+",b-a),("-",a-b)):
-    for n in sorted(l):
-        if n.startswith("data/") and "/recipe" not in n and "loot_table/blocks" not in n: print(s,n)
-sect("changed data")
-ch=[n for n in sorted(a&b) if n.startswith("data/") and n.endswith(".json") and json.loads(A.read(n))!=json.loads(B.read(n))]
-for n in ch:
-    if any(k in n for k in ("loot_table/chests","loot_table/entities","advancement/","tags/entity_type","tags/damage_type","enchantment/","structure","cat_variant","recipe/","potion","tags/worldgen/biome","gameplay")):
-        x=json.dumps(json.loads(A.read(n)),indent=1).splitlines(); y=json.dumps(json.loads(B.read(n)),indent=1).splitlines()
-        d=[l for l in difflib.unified_diff(x,y,lineterm="",n=1)][2:]
-        print("~",n,len(d)); print("\n".join("   "+l for l in d[:14]))
-sect("new entity tags")
+sect("ice caves biome"); print(json.dumps(json.loads(B.read(D+"worldgen/biome/ice_caves.json")))[:2500])
 for n in sorted(b):
-    if n.startswith(D+"tags/entity_type/") and ("immune" in n or "undead" in n or "zombie" in n or n not in a): print(n[len(D):],json.dumps(json.loads(B.read(n))["values"]))
-sect("frostbite spawns")
-for n in sorted(b):
-    if n.startswith(D+"worldgen/biome/") and "frostbite" in B.read(n).decode(): print(n.split("/")[-1],[s for s in json.loads(B.read(n))["spawners"]["monster"] if s["type"].endswith(("frostbite","stray","zombie"))])
+    if n.startswith(D+"worldgen/biome/") and b"frostbite" in B.read(n): print(n.split("/")[-1])
+print(B.read(D+"loot_table/entities/frostbite.json").decode()[:1500])
 def jp(j,c): 
     r=subprocess.run(["javap","-p","-c","-cp",f"/tmp/{j}.jar",c],capture_output=True,text=True).stdout
     return re.sub(r"#\d+(,\s+\d+)?\s*","",re.sub(r"(?m)^\s+\d+: ","  ",r))

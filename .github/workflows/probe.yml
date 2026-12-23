@@ -20,4 +20,4 @@ jobs:
           git add -A; git diff --cached --stat; git diff --cached | head -400
       - name: Compile
         if: always()
-        run: chmod +x gradlew; ./gradlew build --stacktrace 2>&1 | tail -80
+        run: chmod +x gradlew; ./gradlew build 2>&1 | grep -vE '^\s+at ' | head -150
