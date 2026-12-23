@@ -4,7 +4,7 @@
 > illagers are gone, Beta-style hunger and healing return, and loot gets better
 > the deeper you go.
 
-Fabric mod for Minecraft 26.3 · requires Fabric API · install on **both client
+Fabric mod for Minecraft 26.4 · requires Fabric API · install on **both client
 and server** (singleplayer: just the client).
 
 ---
@@ -17,9 +17,9 @@ and server** (singleplayer: just the client).
 - Zombies, skeletons and the other undead still roam the surface at night.
 
 **After the Ender Dragon dies**, the surface becomes safe:
-- Zombies, husks, drowned, skeletons, strays, bogged, parched, creepers,
-  spiders, slimes and endermen no longer spawn where they can see the sky or
-  anywhere at y 63 and above (Overworld).
+- Zombies, husks, drowned, skeletons, strays, bogged, parched,
+  frostbites, creepers, spiders, slimes and endermen no longer spawn where they
+  can see the sky or anywhere at y 63 and above (Overworld).
 - Chat announces: *"Evil has been banished from the surface."*
 - The world remembers this permanently (survives restarts and mod updates).
 
@@ -28,7 +28,9 @@ and server** (singleplayer: just the client).
   allowed.
 - Bosses (Wither, Ender Dragon) are never affected by spawn rules — the Wither
   can be built anywhere, any time.
-- Rules only apply to newly appearing mobs; existing mobs are left alone.
+- Rules only apply to newly appearing mobs; existing mobs are left alone. That
+  includes mobs that change form, like a zombie freezing into a frostbite in
+  powder snow or drowning into a drowned.
 
 ## 2. No villagers, illagers or witches
 
@@ -43,7 +45,7 @@ and server** (singleplayer: just the client).
 
 **No maps to removed structures**
 - The woodland mansion explorer map is removed from campsite secret chests
-  (new in 26.3); no loot anywhere leads to a removed structure.
+  (added in 26.3); no loot anywhere leads to a removed structure.
 
 **Mechanics turned off**
 - Pillager patrols, wandering trader visits, raids
@@ -155,6 +157,10 @@ and server** (singleplayer: just the client).
 - Undead can be poisoned (and regenerated).
 - Spiders can be poisoned; wither skeletons can get Wither.
 - The Wither and the Ender Dragon accept potion effects.
+- Freezing (26.4) slows and damages mobs that are immune in vanilla: all undead
+  including frostbites and the Wither, polar bears and snow golems. Leather armor
+  and being on fire still protect against it, as in vanilla. The dragon takes the
+  effect but no damage from it. Powder snow itself is unchanged.
 
 **Tipped arrows**
 - Work on all of them, including the Ender Dragon (arrows hit its body parts,
@@ -213,8 +219,8 @@ or enchanting tables):
 - You've Got a Friend in Me, Birthday Song
 
 **Adjusted** (still there, impossible parts removed):
-- **Monsters Hunted:** no villager, illager, witch or phantom kills needed.
-- **How Did We Get Here?:** Hero of the Village and Raid Omen not needed.
+- **Monsters Hunted:** needs the frostbite (26.4); no villager, illager, witch or phantom kills needed.
+- **How Did We Get Here?:** needs Freezing (26.4); Hero of the Village and Raid Omen not needed.
 - **Smithing with Style:** the Vex trim (woodland mansions only) not needed.
 - **Hired Help:** moved under the Adventure tab, since its parent was removed.
 

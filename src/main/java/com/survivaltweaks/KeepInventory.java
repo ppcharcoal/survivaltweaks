@@ -36,7 +36,7 @@ import java.util.Map;
  * Totem pops never cost durability: this code only runs from vanilla's
  * Player.dropEquipment, which is only reached from LivingEntity.die ->
  * dropAllDeathLoot. A totem (vanilla or ours, see TotemTweaks/ALLOW_DEATH)
- * cancels the death before die() is ever called. Verified in the 26.3 jar.
+ * cancels the death before die() is ever called. Verified in the 26.4 jar.
  *
  * With the vanilla keep_inventory gamerule on, this does nothing (vanilla
  * keeps everything, no durability penalty).
@@ -51,7 +51,7 @@ import java.util.Map;
  *     lost even if you quit to the title screen before clicking "Respawn".
  *  3. Fabric's AFTER_RESPAWN puts them back into the same slots.
  *
- * No duplication: verified in the 26.3 jar that Inventory.dropAll() inside
+ * No duplication: verified in the 26.4 jar that Inventory.dropAll() inside
  * dropEquipment is the ONLY place a dead player's items drop (the player loot
  * table is empty). Kept items are removed before it runs, so they never exist as
  * dropped items, not even for a tick, and after respawning they exist only in
@@ -59,7 +59,7 @@ import java.util.Map;
  *
  * Items with Curse of Vanishing are not kept - vanilla destroys them as usual.
  * If the mixin ever fails to apply (future update), deaths simply drop
- * everything like vanilla; nothing breaks. All members verified in the 26.3 jar.
+ * everything like vanilla; nothing breaks. All members verified in the 26.4 jar.
  */
 public final class KeepInventory {
     private KeepInventory() {
@@ -85,9 +85,13 @@ public final class KeepInventory {
     public static void register() {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             if (!alive) {
-                // Clear the dead entity's copy too, so the items exist in exactly one place.
-                oldPlayer.removeAttached(KEPT_ITEMS);
-                restore(newPlayer);
+                // Fabric copies the attachment to the new player in this very event, so
+                // depending on mod load order it is on the old player, on the new one, or
+                // on both. Take it from wherever it is and clear both, so the items are
+                // never lost and exist in exactly one place.
+                Map<String, ItemStack> onOld = oldPlayer.removeAttached(KEPT_ITEMS);
+                Map<String, ItemStack> onNew = newPlayer.removeAttached(KEPT_ITEMS);
+                restore(newPlayer, onOld != null ? onOld : onNew);
             }
         });
     }
@@ -157,8 +161,7 @@ public final class KeepInventory {
         return copy;
     }
 
-    private static void restore(ServerPlayer player) {
-        Map<String, ItemStack> kept = player.removeAttached(KEPT_ITEMS);
+    private static void restore(ServerPlayer player, Map<String, ItemStack> kept) {
         if (kept == null) {
             return;
         }

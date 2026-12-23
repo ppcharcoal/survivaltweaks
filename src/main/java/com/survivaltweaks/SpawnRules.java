@@ -66,6 +66,14 @@ public final class SpawnRules {
     private static final Set<String> DELIBERATE_SPAWN_REASONS = Set.of("COMMAND", "SPAWN_ITEM_USE", "DISPENSER");
 
     /**
+     * A mob turning into another one (zombie -> drowned under water, zombie ->
+     * frostbite and skeleton -> stray in powder snow...) is technically a new entity,
+     * but for the player it is the same mob that was already there. The surface rules
+     * leave it alone: refusing it would make the original mob vanish.
+     */
+    private static final String CONVERSION_SPAWN_REASON = "CONVERSION";
+
+    /**
      * Fallback for worlds where the dragon was killed before this mod was installed:
      * if any online player has one of these advancements, the flag gets set.
      * (main:end/kill_dragon is the Matcha Flavoured datapack's own version.)
@@ -118,7 +126,8 @@ public final class SpawnRules {
         if (loadedFromDisk) {
             return true;
         }
-        if (reason != null && DELIBERATE_SPAWN_REASONS.contains(reason.name())) {
+        if (reason != null && (DELIBERATE_SPAWN_REASONS.contains(reason.name())
+                || CONVERSION_SPAWN_REASON.equals(reason.name()))) {
             return true;
         }
         if (level.dimension() != Level.OVERWORLD) {

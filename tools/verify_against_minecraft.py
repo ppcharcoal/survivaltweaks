@@ -287,25 +287,66 @@ def check_mixins(jar):
     sp = jar.zip.read("net/minecraft/world/entity/SpawnPlacements.class")
     report("OK" if b"CAT" in sp else "WARN", "cats still have a vanilla spawn placement rule (CatSpawns)")
 
-    # Every class with its own canBeAffected must be listed in EffectImmunityOverridesMixin
-    mixin_src = open(os.path.join(MOD, "java", "com", "survivaltweaks", "mixin",
-                                  "EffectImmunityOverridesMixin.java")).read()
+    # Effect immunities: since 26.4 LivingEntity.canBeAffected is final and tag-based, so one hook covers all mobs
+    if c and ("canBeAffected", f"({MEI})Z") in c["methods"]:
+        final = bool(c["methods"][("canBeAffected", f"({MEI})Z")] & 0x0010)
+        report("OK" if final else "WARN", "LivingEntity.canBeAffected is final (one mixin covers every mob)"
+               + ("" if final else " - NOT ANY MORE: look for mob classes that override it"))
+    check_method(jar, le, "canFreeze", "()Z", "FreezingEffectMixin")
+    report("OK" if mob_effects and "FREEZING" in mob_effects["fields"] else "FAIL", "MobEffects.FREEZING (FreezingEffectMixin)")
+    # Every living-entity class with its own canFreeze must be listed in FreezingEffectMixin
+    mixin_src = open(os.path.join(MOD, "java", "com", "survivaltweaks", "mixin", "FreezingEffectMixin.java")).read()
     listed = set(re.findall(r'"(net\.minecraft\.[\w.]+)"', mixin_src))
-    overriding = set()
-    for n in jar.names:
-        if n.startswith("net/minecraft/world/entity/") and n.endswith(".class"):
-            dotted = n[:-6].replace("/", ".")
-            if dotted == le:
-                continue
-            k = jar.cls(dotted)
-            if k and ("canBeAffected", f"({MEI})Z") in k["methods"]:
-                overriding.add(dotted)
-    for cls in sorted(overriding - listed):
-        report("WARN", f"{cls} has its own canBeAffected - add it to EffectImmunityOverridesMixin")
-    for cls in sorted(listed - overriding):
-        report("WARN", f"{cls} listed in EffectImmunityOverridesMixin but no longer overrides canBeAffected - remove it")
+    overriding = {n[:-6].replace("/", ".") for n in jar.names
+                  if n.startswith("net/minecraft/world/entity/") and n.endswith(".class")
+                  and ("canFreeze", "()Z") in jar.cls(n[:-6].replace("/", "."))["methods"]}
+    overriding -= {"net.minecraft.world.entity.Entity", "net.minecraft.world.entity.player.Player"}
+    for cls in sorted(overriding ^ listed):
+        report("WARN", f"{cls}: canFreeze override and FreezingEffectMixin targets differ - update the target list")
     if overriding == listed:
-        report("OK", f"EffectImmunityOverridesMixin lists all {len(listed)} immunity overrides")
+        report("OK", f"FreezingEffectMixin lists all {len(listed)} canFreeze methods")
+
+
+# Monsters that spawn naturally in the Overworld but are deliberately not in our spawn tags.
+SURFACE_MONSTERS_IGNORED = {
+    "minecraft:cave_spider", "minecraft:sulfur_cube",  # sulfur caves only, never on the surface
+    "minecraft:ocelot",                                # an animal in the "monster" spawn category
+    "minecraft:zombie_horse",                          # harmless without its (blocked) zombie rider
+}
+
+
+def check_new_monsters(jar):
+    """Catches new vanilla monsters (like 26.4's Frostbite) that the surface rules don't know yet."""
+    print("\n== Overworld monsters covered by the spawn rules ==")
+    tdir = os.path.join(MOD_DATA, "survivaltweaks", "tags", "entity_type")
+    known = set(SURFACE_MONSTERS_IGNORED)
+    for f in ("never_spawn", "cave_only", "cave_only_after_dragon"):
+        known |= {v["id"] if isinstance(v, dict) else v for v in json.load(open(os.path.join(tdir, f + ".json")))["values"]}
+    overworld = {v if isinstance(v, str) else v["id"]
+                 for v in jar.json("data/minecraft/tags/worldgen/biome/is_overworld.json")["values"]}
+    found = {}
+
+    def walk(o, biome):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k == "monster" and isinstance(v, list):
+                    for s in v:
+                        found.setdefault(s["type"], []).append(biome)
+                else:
+                    walk(v, biome)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v, biome)
+    for b in sorted(overworld):
+        n = f"data/minecraft/worldgen/biome/{b.split(':')[1]}.json"
+        if not b.startswith("#") and jar.has(n):
+            walk(jar.json(n), b.split(":")[1])
+    if not found:
+        report("FAIL", "no monster spawns found in the biome files - their format changed, update check_new_monsters")
+    for m in sorted(set(found) - known):
+        report("WARN", f"{m} spawns in {len(found[m])} Overworld biomes ({', '.join(found[m][:3])}...) but is in none of our "
+                       "spawn tags - add it, or list it in SURFACE_MONSTERS_IGNORED")
+    report("OK", f"{len(found)} naturally spawning Overworld monsters checked")
 
 
 # Advancements kept but with impossible parts removed. They are GENERATED from the
@@ -694,6 +735,7 @@ def main():
     jar = Jar(args[0])
     print("Checking", args[0], "(fix mode)" if fix else "")
     check_mixins(jar)
+    check_new_monsters(jar)
     check_advancements(jar, fix)
     check_modified_advancements(jar, fix)
     check_modified_loot_tables(jar, fix)

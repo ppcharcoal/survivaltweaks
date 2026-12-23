@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * The Ender Dragon and the Wither override addEffect(...) to always refuse every
  * effect. This replaces that refusal with LivingEntity.forceAddEffect(...), the
- * vanilla method that stores an effect (signature confirmed in Fabric API 26.3).
+ * vanilla method that stores an effect (signature confirmed in Fabric API).
  *
  * Targets are given as class-name STRINGS, so this compiles even if Mojang moves
  * these classes, and each boss is a separate target: if a future version no

@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
  * Survival Tweaks.
  *
  * Most features are built on official Fabric API events (checked against the
- * fabric-api 0.161.0+26.3 source) or on plain data files. The few mixins
+ * fabric-api 0.170.1+26.4.1 source) or on plain data files. The few mixins
  * (anvil costs, potion effects on all mobs, keep inventory - see the mixin
  * package) are in a non-required mixin config, so if one fails to apply after
  * a Minecraft update only that feature falls back to vanilla.

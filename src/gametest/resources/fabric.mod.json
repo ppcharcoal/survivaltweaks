@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "survivaltweaks-test",
+	"version": "1.0.0",
+	"name": "Survival Tweaks tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["com.survivaltweaks.gametest.SurvivalTweaksGameTests"],
+		"fabric-client-gametest": ["com.survivaltweaks.gametest.client.HudClientTest"]
+	},
+	"depends": {"survivaltweaks": "*"}
+}

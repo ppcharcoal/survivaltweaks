@@ -20,7 +20,7 @@ import net.minecraft.world.level.biome.Biome;
  *
  * Vanilla's own cat spawn rule (on grass, enough light) still applies, and untamed
  * cats despawn far from players like vanilla stray cats, so they keep turning up.
- * Uses Fabric BiomeModifications.addSpawn (verified in Fabric API 0.161.0+26.3).
+ * Uses Fabric BiomeModifications.addSpawn (verified in Fabric API 0.170.1+26.4.1).
  */
 public final class CatSpawns {
     private CatSpawns() {

@@ -16,7 +16,7 @@ import net.minecraft.world.item.Items;
  * get random durability damage. A higher chance that is already set (e.g. 100%
  * for a trident the drowned picked up) is never lowered.
  *
- * APIs verified in the 26.3 jar: Mob.setDropChance(EquipmentSlot, float),
+ * APIs verified in the 26.4 jar: Mob.setDropChance(EquipmentSlot, float),
  * Mob.getDropChances().byEquipment(EquipmentSlot), LivingEntity.getItemBySlot.
  * Wither skeleton skulls are loot-table loot instead: see LootTweaks.
  */
