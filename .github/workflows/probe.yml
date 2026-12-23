@@ -15,6 +15,12 @@ jobs:
           U=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[]|select(.id=="26.4.1").url')
           curl -so /tmp/mc.jar $(curl -s $U | jq -r .downloads.client.url)
           python3 tools/verify_against_minecraft.py /tmp/mc.jar | grep -v '^\[OK\]' || true
+      - name: Src
+        run: |
+          curl -sLo /tmp/vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.11.1/vineflower-1.11.1.jar
+          mkdir -p /tmp/c /tmp/s; cd /tmp/c; unzip -qo /tmp/mc.jar 'net/minecraft/server/players/PlayerList*' 'net/minecraft/world/entity/LivingEntity*' 'net/minecraft/world/entity/player/Player.class' 'net/minecraft/server/level/ServerPlayer*'
+          java -jar /tmp/vf.jar -log=ERROR -e=/tmp/mc.jar /tmp/c /tmp/s >/dev/null 2>&1 || true
+          cd /tmp/s/net/minecraft; grep -n -A62 "public ServerPlayer respawn" server/players/PlayerList.java; grep -n -A24 "void startSleeping\|boolean isSleeping()\|void setPosToBed\|void setSleepingPos" world/entity/LivingEntity.java; grep -n -A14 "startSleeping(\|isSleeping" server/level/ServerPlayer.java | head -90; grep -n -A8 "startSleeping(" world/entity/player/Player.java
       - name: Compile
         run: chmod +x gradlew; set -o pipefail; ./gradlew build 2>&1 | grep -vE '^\s+at (java|jdk|org.gradle)' | tail -400
       - name: Client
