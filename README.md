@@ -5,7 +5,7 @@
 <h1 align="center">Survival Tweaks</h1>
 
 <p align="center">
-  A harder, more rewarding survival for <b>Minecraft 26.3</b> (Fabric).<br>
+  A harder, more rewarding survival for <b>Minecraft 26.4</b> (Fabric).<br>
   Monsters lurk in caves, villagers and illagers are gone, Beta-style hunger and
   healing return, and loot gets better the deeper you go.
 </p>
@@ -53,9 +53,9 @@ The complete list of every change is in **[FEATURES.md](FEATURES.md)**.
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) **0.19.5 or newer** for
-   Minecraft **26.3**.
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3.
+1. Install [Fabric Loader](https://fabricmc.net/use/) **0.20.1 or newer** for
+   Minecraft **26.4** or **26.4.1**.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) **0.169.4 or newer** for 26.4.
 3. Download `survivaltweaks-<version>.jar` from the
    [latest release](https://github.com/ppcharcoal/survivaltweaks/releases/latest).
 4. Put both jars in your `.minecraft/mods` folder.
@@ -78,7 +78,11 @@ Back up your world before adding or removing any gameplay mod.
 
 ## Compatibility
 
-- Built for Minecraft 26.3 only. Other versions are untested.
+- Built for Minecraft 26.4 and 26.4.1, and tested in-game on both.
+- For Minecraft 26.3, use
+  [v1.10.0](https://github.com/ppcharcoal/survivaltweaks/releases/tag/v1.10.0).
+  For NeoForge 1.21.11, use the
+  [backport](https://github.com/ppcharcoal/1.21.11----backport).
 - Most features use Fabric API events and data packs, so they should play
   nicely with other mods.
 - A few features use small optional mixins: anvil costs, potion effects on all
@@ -107,6 +111,9 @@ takes a few minutes.
 - Before updating, run
   `python tools/verify_against_minecraft.py <path to minecraft client jar>`.
   It checks every data file and feature against that version's game files.
+- `./gradlew build` also runs the in-game tests (`src/gametest`, not part of the
+  released jar) on a real server. `./gradlew runClientGameTest` starts the game
+  and takes screenshots of the HUD.
 - Common things to tweak:
   - Affected mobs: `src/main/resources/data/survivaltweaks/tags/entity_type/`
   - Spawn logic: `SpawnRules.java`

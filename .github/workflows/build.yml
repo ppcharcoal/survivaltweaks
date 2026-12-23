@@ -17,11 +17,40 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v5
-      - name: Build
+      - name: Build and run the in-game server tests
         run: |
           chmod +x gradlew
           ./gradlew build --stacktrace
+      - name: In-game tests on plain 26.4 (oldest supported version)
+        run: ./gradlew runGameTest -Pminecraft_version=26.4 -Pfabric_api_version=0.169.4+26.4
+      - name: Check everything against the vanilla jar
+        run: |
+          MC=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          URL=$(curl -sf https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r --arg v "$MC" '.versions[]|select(.id==$v).url')
+          curl -sfo "$RUNNER_TEMP/minecraft.jar" "$(curl -sf "$URL" | jq -r .downloads.client.url)"
+          python3 tools/verify_against_minecraft.py "$RUNNER_TEMP/minecraft.jar" | tee "$RUNNER_TEMP/check.txt"
+          ! grep -q '^\[FAIL\]' "$RUNNER_TEMP/check.txt"
       - uses: actions/upload-artifact@v6
         with:
           name: survivaltweaks-jar
           path: build/libs/*.jar
+
+  hud:
+    # Starts the real game and takes HUD screenshots (see the run's Artifacts).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v5
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq xvfb mesa-vulkan-drivers libgl1-mesa-dri
+          chmod +x gradlew
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
+      - uses: actions/upload-artifact@v6
+        with:
+          name: hud-screenshots
+          path: build/run/**/screenshots/*.png

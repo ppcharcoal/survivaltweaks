@@ -32,6 +32,8 @@ jobs:
         run: |
           VERSION=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | cut -d. -f1,2)" >> "$GITHUB_OUTPUT"
+          echo "loader=$(grep '^loader_version=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
           if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match version=${VERSION} in gradle.properties"
             exit 1
@@ -65,9 +67,9 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Survival Tweaks ${{ steps.version.outputs.tag }}
           body: |
-            Survival Tweaks ${{ steps.version.outputs.tag }} for Minecraft 26.3 (Fabric).
+            Survival Tweaks ${{ steps.version.outputs.tag }} for Minecraft ${{ steps.version.outputs.mc }} (Fabric).
 
-            Requires Fabric Loader 0.19.5+ and Fabric API. Install on both client and server.
+            Requires Fabric Loader ${{ steps.version.outputs.loader }}+ and Fabric API. Install on both client and server.
             Full feature list: [FEATURES.md](https://github.com/${{ github.repository }}/blob/${{ steps.version.outputs.tag }}/FEATURES.md)
           files: |
             build/libs/survivaltweaks-*.jar

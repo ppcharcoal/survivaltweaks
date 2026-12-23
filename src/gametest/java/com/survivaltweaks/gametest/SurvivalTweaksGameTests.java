@@ -64,6 +64,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -638,9 +640,13 @@ public class SurvivalTweaksGameTests {
         boolean defeated = WorldState.isDragonDefeated(level.getServer());
         dragon.discard();
         remove(p);
-        boolean fileWritten = Files.exists(level.getServer().getWorldPath(LevelResource.ROOT)
-                .resolve("data/survivaltweaks/world_state.properties"));
-        // undo for the other tests
+        boolean fileWritten;
+        try { // undo for the other tests, and for the next test run in the same folder
+            fileWritten = Files.deleteIfExists(level.getServer().getWorldPath(LevelResource.ROOT)
+                    .resolve("data/survivaltweaks/world_state.properties"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         setDragonDefeated(false);
         level.getServer().globalAttachments().removeAttached(WorldState.DRAGON_DEFEATED_ATTACHMENT);
         check(helper, defeated, "killing the dragon was not noticed");

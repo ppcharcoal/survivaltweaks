@@ -1,7 +1,7 @@
 # Survival Tweaks – Maintenance & Update Guide
 
 This file explains how every feature works, where it lives, and what to check when
-updating to a new Minecraft version (26.4, 27.x, ...). Hand this file to whoever
+updating to a new Minecraft version (27.x, ...). Hand this file to whoever
 (or whatever AI) does the next update, together with the project folder.
 
 ---
@@ -17,9 +17,15 @@ recipe/loot/entity/gamerule/sprite ids. Needs only Python 3.
     python tools/verify_against_minecraft.py <jar> --fix   # re-copies vanilla-copy files
 
 Jar location (Prism): `PrismLauncher/libraries/com/mojang/minecraft/<version>/`.
-Fix every FAIL before building; read every WARN. On 26.3 it reports
-124 OK / 0 WARN / 0 FAIL. Since 26.1 the jar is unobfuscated, so the tool (or any
+Fix every FAIL before building; read every WARN. On 26.4.1 it reports
+133 OK / 0 WARN / 0 FAIL. Since 26.1 the jar is unobfuscated, so the tool (or any
 class viewer) shows Mojang's real names - use it instead of guessing.
+
+There are also **in-game tests** in `src/gametest` (a separate test mod, never in the
+release jar). `./gradlew build` starts a real server and runs them: totems, keep
+inventory, beds, hunger, anvil, Unbreaking, effects on mobs, spawn rules, dragon,
+loot, recipes, advancements, cats. `./gradlew runClientGameTest` starts the game and
+takes HUD screenshots. GitHub runs all of this plus the checker on every push.
 
 ## 1. Design rules (keep following these!)
 
@@ -30,7 +36,7 @@ class viewer) shows Mojang's real names - use it instead of guessing.
    `"required": false` - if an update breaks one, the game still starts and only
    that feature falls back to vanilla (the log shows a mixin error naming the
    class). Any new mixin must follow the same pattern. Search the Fabric API source
-   for an event first (e.g. version tag `0.161.0+26.3` on GitHub).
+   for an event first (e.g. version tag `0.170.1+26.4.1` on GitHub).
 2. **Verify, don't guess.** Before using a Minecraft/Fabric class or method, check it
    exists for that version: run the checker (section 0), read the vanilla jar, or
    read the Fabric API source and its test mods. Copy data-file formats from the
@@ -56,7 +62,7 @@ class viewer) shows Mojang's real names - use it instead of guessing.
    - `minecraft_version`, `loader_version`, `loom_version`, `fabric_api_version`
    Update `gradle/wrapper/gradle-wrapper.properties` if the page/template says the
    Gradle version changed. Check the required Java version too.
-2. In `src/main/resources/fabric.mod.json`, change `"minecraft": "~26.3"` to the new
+2. In `src/main/resources/fabric.mod.json`, change `"minecraft": "~26.4"` to the new
    version (and `java` / `fabricloader` if required).
 3. Bump `version` in `gradle.properties` (e.g. 1.2.0).
 4. Run the checker (section 0) against the new version's jar and fix FAILs.
@@ -68,6 +74,13 @@ class viewer) shows Mojang's real names - use it instead of guessing.
 8. Read the Minecraft changelog for anything that touches: mob spawning, villagers/
    illagers, totems, beds/sleeping, gamerules, structures, advancements, item
    components. New mobs or structures in these areas may need adding (section 5).
+   The checker WARNs about new Overworld monsters that are in none of our spawn tags.
+
+What 26.4 changed for this mod (as an example): new surface monster Frostbite (added
+to `cave_only_after_dragon`); effect immunities became entity tags (one mixin
+deleted, 3.15); new Freezing effect (3.15); HUD elements lost their `DeltaTracker`
+parameter and `RenderPipelines.GUI_TEXTURED` became `GuiPipeline.TEXTURED` (3.11);
+Monsters Hunted and How Did We Get Here? regenerated with `--fix`.
 
 ---
 
@@ -263,7 +276,7 @@ class viewer) shows Mojang's real names - use it instead of guessing.
 - Vanilla refuses results that cost 0 levels, so the mixin also hooks
   `mayPickup(Player, boolean)` to allow free results.
 - Slot numbers come from vanilla's own constants `AnvilMenu.INPUT_SLOT` /
-  `RESULT_SLOT`. All hooked names verified against the 26.3 jar (checker).
+  `RESULT_SLOT`. All hooked names verified against the 26.4 jar (checker).
 - Known limit: vanilla still shows "Too Expensive!" when an item's existing
   penalty is already huge (from many enchant combinations), because vanilla
   empties the result before this mod sees it.
@@ -284,17 +297,16 @@ class viewer) shows Mojang's real names - use it instead of guessing.
 - Mending is NOT blocked; add `Enchantments.MENDING` to the same checks if wanted.
 
 ### 3.15 Potion effects & tipped arrows work on all mobs and bosses — `mixin/*Effect*`, `PotionTweaks.java`
-- `LivingEntityEffectImmunityMixin`:
-  1. `@WrapOperation` on the `canBeAffected` call inside
-     `LivingEntity.addEffect(MobEffectInstance, Entity)` - all normal effects on
-     every non-player mob, whatever its class says.
-  2. `@ModifyReturnValue` on `LivingEntity.canBeAffected` - tag-based immunities
-     (e.g. undead vs poison/regeneration) everywhere they're asked.
-  The call inside `forceAddEffect` is deliberately NOT wrapped: Fabric API injects
-  at that exact call.
-- `EffectImmunityOverridesMixin`: classes with their OWN `canBeAffected` (26.3:
-  WitherBoss, Spider, WitherSkeleton, Parched, AbstractNautilus) always answer yes.
-  The checker lists any new/removed such classes.
+- `LivingEntityEffectImmunityMixin`: `@ModifyReturnValue` on
+  `LivingEntity.canBeAffected`. Since 26.4 that method is final and decides every
+  immunity from entity tags (`immune_to_poison`, `immune_to_freezing`...), so this one
+  hook covers all mobs. (Up to 26.3 some mob classes had their own overrides and a
+  second mixin was needed; the checker WARNs if the method stops being final.)
+- `FreezingEffectMixin` + `PotionTweaks.freezesAnyway`: the Freezing effect's slowdown
+  and damage are gated separately by `canFreeze()`. A mob that has the effect may
+  always freeze, unless it burns or wears leather. The checker lists every class with
+  its own `canFreeze`. The dragon doesn't run vanilla's freezing code, so it takes no
+  damage from it.
 - `BossEffectsMixin`: EnderDragon and WitherBoss override `addEffect` to refuse
   everything; replaced by `forceAddEffect` (vanilla's store-the-effect method).
 - `PotionTweaks` + `ArrowEffectsAccessor`: arrows hit the dragon's body PARTS (not
@@ -303,7 +315,7 @@ class viewer) shows Mojang's real names - use it instead of guessing.
   call the arrow's own vanilla `doPostHurtEffects` on the dragon (vanilla 1/8
   duration). If the accessor ever fails to apply, this is skipped safely.
 - Unchanged: undead are still healed by Instant Damage / hurt by Instant Health.
-- All targets/members verified against the 26.3 jar (checker section "Mixin targets").
+- All targets/members verified against the 26.4 jar (checker section "Mixin targets").
 
 ### 3.16 Drowned trident 70% — `MobDrops.java`
 - A drowned's trident is an EQUIPMENT drop chance stored on the mob, not loot.
@@ -331,7 +343,11 @@ class viewer) shows Mojang's real names - use it instead of guessing.
   (persistent + `copyOnDeath`), so they survive quitting before respawning, and
   Fabric `ServerPlayerEvents.AFTER_RESPAWN` puts them back in the same slots
   (inventory full -> added anywhere -> dropped at feet as a last resort).
-- No duplication: in 26.3 the ONLY place a dead player's items drop is
+- Restoring: Fabric copies the attachment to the new player in the same
+  `AFTER_RESPAWN` event we restore in, and the order depends on mod load order. So
+  the items are taken from the old OR the new player and both are cleared. (Up to
+  1.10.0 only the new player was checked, which could lose the kept items.)
+- No duplication: in 26.4 the ONLY place a dead player's items drop is
   `Inventory.dropAll()` inside `Player.dropEquipment` (player loot table empty,
   no other drop overrides). The hook runs at the very start of that method, so
   kept items never exist as dropped items. After respawn the stored copy is
