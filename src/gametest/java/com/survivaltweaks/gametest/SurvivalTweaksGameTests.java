@@ -92,10 +92,21 @@ public class SurvivalTweaksGameTests {
         new io.netty.channel.embedded.EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
-        player.connection.markClientLoaded();
+        markClientLoaded(player);
         var pos = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5));
         player.snapTo(pos.x, pos.y, pos.z, 0, 0);
         return player;
+    }
+
+    /** Players can't be hurt until their client reports "loaded"; the fake client never does. */
+    private static void markClientLoaded(ServerPlayer player) {
+        try {
+            var method = player.connection.getClass().getDeclaredMethod("markClientLoaded");
+            method.setAccessible(true);
+            method.invoke(player.connection);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void remove(ServerPlayer player) {
@@ -188,7 +199,7 @@ public class SurvivalTweaksGameTests {
         }
 
         ServerPlayer respawned = level.getServer().getPlayerList().respawn(p, false, Entity.RemovalReason.KILLED);
-        respawned.connection.markClientLoaded();
+        markClientLoaded(respawned);
         ItemStack pick = respawned.getInventory().getItem(0);
         check(helper, pick.is(Items.DIAMOND_PICKAXE), "pickaxe not back in hotbar slot 0: " + pick);
         int expected = (int) Math.ceil(pick.getMaxDamage() * 0.20);

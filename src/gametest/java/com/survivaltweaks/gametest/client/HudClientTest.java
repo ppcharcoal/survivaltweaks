@@ -14,7 +14,7 @@ public class HudClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getClientLevel().waitForChunksRender();
+            world.getClientWorld().waitForChunksRender();
             var server = world.getServer();
             for (String command : new String[]{
                     "gamemode survival @a", "time set noon",
